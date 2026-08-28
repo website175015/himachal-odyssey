@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Himachal Odyssey - Premium Interactive Experience</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #030705;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #059669;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #34d399;
+        }
+
+        body {
+            background-color: #030705;
+            color: #f3f4f6;
+            min-height: 100vh;
+            padding-bottom: 80px;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #cursor-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(52, 211, 153, 0.18) 0%, rgba(16, 185, 129, 0.05) 40%, transparent 70%);
+            transform: translate3d(-50%, -50%, 0);
+            z-index: 0;
+            pointer-events: none;
+            will-change: transform;
+        }
+
+        header {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translate3d(0,0,0);
+            width: 90%;
+            max-width: 1150px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 25px;
+            background: rgba(10, 18, 14, 0.82);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(52, 211, 153, 0.2);
+            animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .logo {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 0 0 20px rgba(52, 211, 153, 0.7);
+        }
+
+        nav {
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 20px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: rgba(52, 211, 153, 0.25);
+            color: #34d399;
+            box-shadow: 0 0 20px rgba(52, 211, 153, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .readiness-btn {
+            background: linear-gradient(135deg, #34d399, #059669);
+            border: none;
+            color: #030705;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(52, 211, 153, 0.5);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .readiness-btn:hover {
+            transform: scale(1.06) translateY(-1px);
+            box-shadow: 0 8px 30px rgba(52, 211, 153, 0.9);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 130px 20px 30px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-banner {
+            position: relative;
+            border-radius: 30px;
+            overflow: hidden;
+            height: 520px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 45px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(3,7,5,0.96) 85%), 
+                        url('https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            box-shadow: 0 30px 70px rgba(0,0,0,0.95), inset 0 0 50px rgba(52, 211, 153, 0.2);
+            margin-bottom: 40px;
+            animation: fadeInScale 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .hero-badge {
+            background: rgba(239, 68, 68, 0.25);
+            border: 1px solid rgba(239, 68, 68, 0.55);
+            color: #fca5a5;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            width: max-content;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .hero-title {
+            font-size: 3.4rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.1;
+            margin-bottom: 12px;
+            letter-spacing: -1px;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .hero-desc {
+            font-size: 1.05rem;
+            color: #cbd5e1;
+            max-width: 580px;
+            line-height: 1.6;
+        }
+
+        .section-content {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .section-content.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        h2 {
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 22px;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 24px;
+            background: #34d399;
+            border-radius: 4px;
+            box-shadow: 0 0 20px #34d399;
+        }
+
+        .section-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .check-weather-btn {
+            background: rgba(52, 211, 153, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            color: #34d399;
+            padding: 9px 20px;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 0 20px rgba(52, 211, 153, 0.2);
+        }
+
+        .check-weather-btn:hover {
+            background: rgba(52, 211, 153, 0.3);
+            box-shadow: 0 0 30px rgba(52, 211, 153, 0.5);
+            transform: scale(1.04) translateY(-1px);
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 13px 20px;
+            background: rgba(10, 18, 14, 0.9);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 16px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .search-input:focus {
+            border-color: #34d399;
+            box-shadow: 0 0 25px rgba(52, 211, 153, 0.4), inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .weather-banner {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            display: none; 
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .weather-card {
+            background: rgba(10, 18, 14, 0.85);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            padding: 18px 22px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            backdrop-filter: blur(15px);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(52, 211, 153, 0.7);
+        }
+
+        .weather-info h4 {
+            font-size: 0.95rem;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .weather-info p {
+            font-size: 0.78rem;
+            color: #9ca3af;
+        }
+
+        .weather-temp {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #34d399;
+            text-shadow: 0 0 15px rgba(52, 211, 153, 0.6);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: rgba(10, 18, 14, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: translate3d(0,0,0);
+            transition: border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+            will-change: transform;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+
+        .card:hover {
+            border-color: rgba(52, 211, 153, 0.8);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.95), 0 0 35px rgba(52, 211, 153, 0.3);
+            transform: translateY(-8px) scale(1.01);
+        }
+
+        .card-img-wrapper {
+            width: 100%;
+            height: 210px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform;
+        }
+
+        .card:hover img {
+            transform: scale(1.1) rotate(1deg);
+        }
+
+        .card-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .card-text {
+            font-size: 0.9rem;
+            color: #9ca3af;
+            line-height: 1.6;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 8px;
+            background: rgba(52, 211, 153, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            color: #34d399;
+            width: max-content;
+            box-shadow: 0 0 15px rgba(52, 211, 153, 0.2);
+        }
+
+        #map-container {
+            margin: 40px 0;
+        }
+        #map {
+            width: 100%;
+            height: 480px;
+            border-radius: 24px;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.85), 0 0 30px rgba(52, 211, 153, 0.15);
+            z-index: 10;
+        }
+
+        .planner-card, .review-form-card {
+            background: rgba(10, 18, 14, 0.88);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            padding: 40px;
+            border-radius: 30px;
+            max-width: 650px;
+            margin: 0 auto 40px auto;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.95), 0 0 45px rgba(52, 211, 153, 0.2);
+            backdrop-filter: blur(25px);
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        select, input, textarea {
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: rgba(3, 7, 5, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        select:focus, input:focus, textarea:focus {
+            border-color: #34d399;
+            box-shadow: 0 0 25px rgba(52, 211, 153, 0.45);
+        }
+
+        select option {
+            background: #0a120e;
+            color: #fff;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #34d399, #059669);
+            color: #030705;
+            border: none;
+            padding: 15px;
+            border-radius: 14px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 6px 25px rgba(52, 211, 153, 0.5);
+            margin-top: 5px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 12px 35px rgba(52, 211, 153, 0.85);
+        }
+
+        #itinerary-result {
+            margin-top: 25px;
+            padding: 24px;
+            border-radius: 18px;
+            background: rgba(3, 7, 5, 0.98);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            display: none;
+            box-shadow: inset 0 0 30px rgba(52, 211, 153, 0.18);
+            animation: fadeIn 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cursor-glow"></div>
+
+    <header>
+        <div class="logo">🏔️ Himachal Odyssey</div>
+        <nav>
+            <button class="nav-btn active" onclick="switchTab('discover', event)">Discover</button>
+            <button class="nav-btn" onclick="switchTab('treks', event)">Treks</button>
+            <button class="nav-btn" onclick="switchTab('gems', event)">Hidden Gems</button>
+            <button class="nav-btn" onclick="switchTab('culture', event)">Culture & Food</button>
+            <button class="nav-btn" onclick="switchTab('community', event)">Community</button>
+            <button class="nav-btn" onclick="switchTab('planner', event)">Planner</button>
+        </nav>
+        <button class="readiness-btn" onclick="switchTab('planner', event)">Plan Trip</button>
+    </header>
+
+    <div class="container">
+        
+        <section id="discover" class="section-content active">
+            <div class="hero-banner">
+                <span class="hero-badge">Next-Gen Expedition</span>
+                <div class="hero-title">Himachal Mount Odyssey</div>
+                <div class="hero-desc">Covering majestic trails across high-altitude passes with fully restored glowing effects and live widgets.</div>
+            </div>
+
+            <div class="section-header-flex">
+                <h2>All 12 Districts Live Weather</h2>
+                <button class="check-weather-btn" id="weather-toggle-btn" onclick="toggleWeather()">🌡️ Check Weather</button>
+            </div>
+
+            <div class="weather-banner" id="weather-banner">
+                <div class="weather-card"><div class="weather-info"><h4>Bilaspur</h4><p>District</p></div><div class="weather-temp" id="w-bilaspur">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Chamba</h4><p>District</p></div><div class="weather-temp" id="w-chamba">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Hamirpur</h4><p>District</p></div><div class="weather-temp" id="w-hamirpur">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Kangra</h4><p>District</p></div><div class="weather-temp" id="w-kangra">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Kinnaur</h4><p>District</p></div><div class="weather-temp" id="w-kinnaur">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Kullu</h4><p>District</p></div><div class="weather-temp" id="w-kullu">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Lahaul & Spiti</h4><p>District</p></div><div class="weather-temp" id="w-spiti">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Mandi</h4><p>District</p></div><div class="weather-temp" id="w-mandi">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Shimla</h4><p>Capital Region</p></div><div class="weather-temp" id="w-shimla">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Sirmaur</h4><p>District</p></div><div class="weather-temp" id="w-sirmaur">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Solan</h4><p>District</p></div><div class="weather-temp" id="w-solan">--°C</div></div>
+                <div class="weather-card"><div class="weather-info"><h4>Una</h4><p>District</p></div><div class="weather-temp" id="w-una">--°C</div></div>
+            </div>
+
+            <h2 style="margin-top: 30px;">Featured Highlights</h2>
+            <div class="grid">
+                <div class="card">
+                    <div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=800&q=80" alt="Himalayas"></div>
+                    <div class="card-body">
+                        <span class="badge">Adventure</span>
+                        <div class="card-title">High Altitude Passes</div>
+                        <div class="card-text">Challenge yourself with thrilling trails across Pir Panjal and Dhauladhar ranges.</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1578637387939-43c525550085?auto=format&fit=crop&w=800&q=80" alt="Villages"></div>
+                    <div class="card-body">
+                        <span class="badge">Offbeat</span>
+                        <div class="card-title">Mystical Villages</div>
+                        <div class="card-text">Explore ancient wood architecture and peaceful lifestyles in Parvati and Tirthan valleys.</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80" alt="Nature"></div>
+                    <div class="card-body">
+                        <span class="badge">Nature</span>
+                        <div class="card-title">Hot Springs & Waterfalls</div>
+                        <div class="card-text">Relax in natural sulfur springs and discover hidden waterfalls tucked inside pine forests.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="treks" class="section-content">
+            <h2>All Himachal Treks</h2>
+            <div class="controls-bar">
+                <input type="text" id="trek-search" class="search-input" placeholder="🔍 Search treks by name or location..." onkeyup="filterTreks()">
+            </div>
+            <div id="treks-grid" class="grid">
+                <p style="color: #9ca3af;">Synchronizing with Supabase database...</p>
+            </div>
+        </section>
+
+        <section id="gems" class="section-content">
+            <h2>Interactive District Map & Hidden Gems</h2>
+            <p style="color: #9ca3af; margin-bottom: 20px;">Explore remote offbeat wonders across all 12 districts using the interactive map below.</p>
+            
+            <div id="map-container">
+                <div id="map"></div>
+            </div>
+
+            <h2 style="margin-top: 40px;">All 12 Districts Overview</h2>
+            <div class="controls-bar" style="margin-top: 15px;">
+                <input type="text" id="gem-search" class="search-input" placeholder="🔍 Search districts or hidden gems..." onkeyup="filterGems()">
+            </div>
+            <div class="grid" id="gems-grid" style="margin-top: 20px;">
+                <div class="card gem-item" data-name="bilaspur vyas cave"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80" alt="Vyas"></div><div class="card-body"><span class="badge">Bilaspur District</span><div class="card-title">1. Vyas Cave (Bahal)</div><div class="card-text">Sacred cave on the banks of the Sutlej river where sage Vyasa wrote epic verses.</div></div></div>
+                <div class="card gem-item" data-name="chamba pangi valley killar"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=800&q=80" alt="Pangi"></div><div class="card-body"><span class="badge">Chamba District</span><div class="card-title">2. Pangi Valley & Killar</div><div class="card-text">Rugged high-altitude valley famous for cliffside roads and untouched culture.</div></div></div>
+                <div class="card gem-item" data-name="hamirpur deotsidh temple"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80" alt="Deotsidh"></div><div class="card-body"><span class="badge">Hamirpur District</span><div class="card-title">3. Deotsidh Temple</div><div class="card-text">Unique cave shrine tucked inside Shahtalai hills, drawing pilgrims via ridge trails.</div></div></div>
+                <div class="card gem-item" data-name="kangra gunehar waterfall"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80" alt="Gunehar"></div><div class="card-body"><span class="badge">Kangra District</span><div class="card-title">4. Gunehar Waterfall</div><div class="card-text">Hidden right behind Bir Billing, featuring an exciting waterfall inside a deep gorge.</div></div></div>
+                <div class="card gem-item" data-name="kinnaur chitkul last village"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80" alt="Chitkul"></div><div class="card-body"><span class="badge">Kinnaur District</span><div class="card-title">5. Chitkul - Last Village</div><div class="card-text">Last inhabited border village known for traditional wooden houses and Baspa views.</div></div></div>
+                <div class="card gem-item" data-name="kullu tirthan valley jibhi"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1605649487195-24c7fbe1bad5?auto=format&fit=crop&w=800&q=80" alt="Tirthan"></div><div class="card-body"><span class="badge">Kullu District</span><div class="card-title">6. Tirthan Valley & Jibhi</div><div class="card-text">Gateway to Great Himalayan National Park with clear trout streams and treehouses.</div></div></div>
+                <div class="card gem-item" data-name="lahaul spiti langza fossil village"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1598091383028-de18f7ea103b?auto=format&fit=crop&w=800&q=80" alt="Langza"></div><div class="card-body"><span class="badge">Lahaul & Spiti</span><div class="card-title">7. Langza Fossil Village</div><div class="card-text">High-altitude village rich in marine fossils, dominated by a giant Buddha statue.</div></div></div>
+                <div class="card gem-item" data-name="mandi barot valley"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80" alt="Barot"></div><div class="card-body"><span class="badge">Mandi District</span><div class="card-title">8. Barot Valley</div><div class="card-text">Breathtaking valley formed by Uhl river offering lush pine woods and trout farms.</div></div></div>
+                <div class="card gem-item" data-name="shimla hatu peak narkanda"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80" alt="Hatu"></div><div class="card-body"><span class="badge">Shimla District</span><div class="card-title">9. Hatu Peak (Narkanda)</div><div class="card-text">Stunning wooden temple at 11,000 feet surrounded by dense spruce and fir forests.</div></div></div>
+                <div class="card gem-item" data-name="sirmaur haripurdhar temple"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80" alt="Haripurdhar"></div><div class="card-body"><span class="badge">Sirmaur District</span><div class="card-title">10. Haripurdhar Temple</div><div class="card-text">Perched on a high mountain ridge offering panoramic views of cloud-filled valleys.</div></div></div>
+                <div class="card gem-item" data-name="solan kasauli trails"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&w=800&q=80" alt="Kasauli"></div><div class="card-body"><span class="badge">Solan District</span><div class="card-title">11. Kasauli Trails</div><div class="card-text">Serene heritage hill station featuring colonial-style architecture and pine walks.</div></div></div>
+                <div class="card gem-item" data-name="una chintpurni shrine"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80" alt="Chintpurni"></div><div class="card-body"><span class="badge">Una District</span><div class="card-title">12. Chintpurni Shrine</div><div class="card-text">Peaceful bankside locations along the Swan river and sacred hill shrines.</div></div></div>
+            </div>
+        </section>
+
+        <section id="culture" class="section-content">
+            <h2>Traditional Foods & Culture</h2>
+            <div class="controls-bar" style="margin-top: 15px;">
+                <input type="text" id="culture-search" class="search-input" placeholder="🔍 Search traditional foods or feasts..." onkeyup="filterCulture()">
+            </div>
+            <div class="grid" id="culture-grid">
+                <div class="card culture-item" data-name="dham feast"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1610192244261-3f33de3b55e4?auto=format&fit=crop&w=800&q=80" alt="Dham"></div><div class="card-body"><span class="badge">Feast</span><div class="card-title">1. Dham</div><div class="card-text">Ceremonial vegetarian feast prepared by hereditary chefs known as Botis.</div></div></div>
+                <div class="card culture-item" data-name="madra chamba kangra"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80" alt="Madra"></div><div class="card-body"><span class="badge">Chamba/Kangra</span><div class="card-title">2. Madra</div><div class="card-text">Chickpeas simmered slowly in a rich yogurt and ghee gravy.</div></div></div>
+                <div class="card culture-item" data-name="babru shimla"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80" alt="Babru"></div><div class="card-body"><span class="badge">Shimla</span><div class="card-title">3. Babru</div><div class="card-text">Deep-fried flatbread stuffed with spiced black gram paste.</div></div></div>
+                <div class="card culture-item" data-name="kullu trout fish"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80" alt="Trout"></div><div class="card-body"><span class="badge">Kullu</span><div class="card-title">4. Kullu Trout Fish</div><div class="card-text">Fresh brown trout from cold mountain rivers, lightly pan-fried.</div></div></div>
+                <div class="card culture-item" data-name="siddu bread"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80" alt="Siddu"></div><div class="card-body"><span class="badge">Bread</span><div class="card-title">5. Siddu</div><div class="card-text">Fermented wheat bread stuffed with walnuts or paneer, slow-steamed.</div></div></div>
+                <div class="card culture-item" data-name="aktori spiti"><div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80" alt="Aktori"></div><div class="card-body"><span class="badge">Spiti</span><div class="card-title">6. Aktori</div><div class="card-text">Festive buckwheat pancake sweetened with jaggery and dry fruits.</div></div></div>
+            </div>
+        </section>
+
+        <section id="community" class="section-content">
+            <h2>Traveler Community & Reviews</h2>
+            <p style="color: #9ca3af; margin-bottom: 25px;">Share your personal experience, photos, or check what fellow explorers have to say about Himachal. (Reviews are automatically saved!)</p>
+            
+            <div class="review-form-card">
+                <h3 style="color: #34d399; margin-bottom: 20px; font-size: 1.2rem;">Leave Your Expedition Review</h3>
+                <div class="form-group">
+                    <label for="reviewer-name">Your Name</label>
+                    <input type="text" id="reviewer-name" placeholder="e.g. Rahul Sharma">
+                </div>
+                <div class="form-group">
+                    <label for="reviewer-spot">Visited Place / Trek</label>
+                    <input type="text" id="reviewer-spot" placeholder="e.g. Spiti Valley / Hampta Pass">
+                </div>
+                <div class="form-group">
+                    <label for="reviewer-rating">Rating</label>
+                    <select id="reviewer-rating">
+                        <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐ (5/5 Incredible)</option>
+                        <option value="⭐⭐⭐⭐">⭐⭐⭐⭐ (4/5 Great)</option>
+                        <option value="⭐⭐⭐">⭐⭐⭐ (3/5 Good)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="reviewer-comment">Your Experience</label>
+                    <textarea id="reviewer-comment" rows="3" placeholder="Tell us about the views, weather, and stay..."></textarea>
+                </div>
+                <button class="submit-btn" onclick="submitReview()">Post & Save Review</button>
+            </div>
+
+            <h2 style="margin-top: 20px;">Community Feed & Testimonials</h2>
+            <div class="grid" id="reviews-grid" style="margin-top: 20px;">
+                </div>
+        </section>
+
+        <section id="planner" class="section-content">
+            <h2>Custom Expedition Planner</h2>
+            <div class="planner-card">
+                <div class="form-group">
+                    <label for="destination">Select Destination / Region</label>
+                    <select id="destination">
+                        <option value="Manali">Manali & Solang</option>
+                        <option value="Parvati">Parvati Valley (Kasol/Tosh)</option>
+                        <option value="Mandi">Mandi & Jogindernagar (Barot)</option>
+                        <option value="Dharamshala">Dharamshala & McLeod Ganj</option>
+                        <option value="Spiti">Lahaul & Spiti Valley</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="days">Duration</label>
+                    <select id="days">
+                        <option value="2">2 Days Weekend Trip</option>
+                        <option value="4">4 Days Explorer</option>
+                        <option value="7">7 Days Complete Expedition</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="style">Travel Style</label>
+                    <select id="style">
+                        <option value="Leisure">Camping & Chill Stays</option>
+                        <option value="Moderate">Moderate Hiking & Sightseeing</option>
+                        <option value="Hardcore">High Altitude Trekking</option>
+                    </select>
+                </div>
+                <button class="submit-btn" onclick="generatePlan()">Generate Itinerary</button>
+
+                <div id="itinerary-result">
+                    <h3 style="color: #34d399; margin-bottom: 10px; font-size: 1.05rem;">Your Custom Itinerary</h3>
+                    <p id="plan-text" style="color: #cbd5e1; line-height: 1.6; font-size: 0.92rem;"></p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const cursorGlow = document.getElementById('cursor-glow');
+        let mouseX = 0, mouseY = 0;
+        let glowX = 0, glowY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function animateGlow() {
+            glowX += (mouseX - glowX) * 0.12;
+            glowY += (mouseY - glowY) * 0.12;
+            cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
+            requestAnimationFrame(animateGlow);
+        }
+        animateGlow();
+
+        function switchTab(tabId, event) {
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if(tabId === 'gems' && map) {
+                setTimeout(() => { map.invalidateSize(); }, 200);
+            }
+        }
+
+        // Initialize Map
+        const map = L.map('map', { zoomControl: false }).setView([31.1048, 77.1734], 8);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 14,
+            minZoom: 7
+        }).addTo(map);
+
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        const districtsData = [
+            { name: "Bilaspur", coords: [31.3343, 76.7786], gem: "Vyas Cave (Bahal)" },
+            { name: "Chamba", coords: [32.5534, 76.1287], gem: "Pangi Valley & Killar" },
+            { name: "Hamirpur", coords: [31.6862, 76.5213], gem: "Deotsidh Temple" },
+            { name: "Kangra", coords: [32.0998, 76.2691], gem: "Gunehar Waterfall" },
+            { name: "Kinnaur", coords: [31.5472, 78.4737], gem: "Chitkul - Last Village" },
+            { name: "Kullu", coords: [31.9104, 77.1095], gem: "Tirthan Valley & Jibhi" },
+            { name: "Lahaul & Spiti", coords: [32.3582, 77.8973], gem: "Langza Fossil Village" },
+            { name: "Mandi", coords: [31.5973, 76.9261], gem: "Barot Valley" },
+            { name: "Shimla", coords: [31.1048, 77.1734], gem: "Hatu Peak (Narkanda)" },
+            { name: "Sirmaur", coords: [30.6133, 77.3039], gem: "Haripurdhar Temple" },
+            { name: "Solan", coords: [30.9045, 77.0967], gem: "Kasauli Trails" },
+            { name: "Una", coords: [31.4683, 76.2708], gem: "Chintpurni Shrine" }
+        ];
+
+        const customIcon = L.divIcon({
+            className: 'custom-map-pin',
+            html: `<div style="width: 14px; height: 14px; background: #34d399; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 15px #34d399;"></div>`,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
+
+        districtsData.forEach(d => {
+            const marker = L.marker(d.coords, { icon: customIcon }).addTo(map);
+            marker.bindPopup(`
+                <div style="color: #030705; font-family: 'Plus Jakarta Sans', sans-serif; padding: 4px;">
+                    <strong style="font-size: 1rem; color: #059669;">${d.name} District</strong><br>
+                    <span style="font-size: 0.85rem; color: #374151;">💎 ${d.gem}</span>
+                </div>
+            `);
+        });
+
+        // Supabase Connection & Data Fetch
+        let allTreksData = [];
+        const supabaseUrl = 'https://cxjkxxhiodsbgnvbbaev.supabase.co';
+        const supabaseKey = 'sb_publishable_xVaPY-CX7Amk8zGdJOPEaw_Fdk4m8Ji';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function fetchTreks() {
+            const { data, error } = await _supabase.from('treks').select('*');
+            const grid = document.getElementById('treks-grid');
+            
+            if (error || !data || data.length === 0) {
+                grid.innerHTML = `<p style="color: #fca5a5;">Could not load treks from Supabase database.</p>`;
+                return;
+            }
+
+            allTreksData = data;
+            renderTreks(allTreksData);
+        }
+
+        function renderTreks(treks) {
+            const grid = document.getElementById('treks-grid');
+            grid.innerHTML = '';
+            treks.forEach(trek => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-img-wrapper"><img src="${trek.image_url}" alt="${trek.title}"></div>
+                    <div class="card-body">
+                        <span class="badge">${trek.difficulty || 'Moderate'} | ${trek.duration || 'N/Y'}</span>
+                        <div class="card-title">${trek.title}</div>
+                        <div class="card-text">${trek.description || ''}</div>
+                        <div style="margin-top: 6px; font-weight: 600; color: #34d399; font-size: 0.85rem;">📍 ${trek.location}</div>
+                        <div style="font-size: 0.8rem; color: #9ca3af;">⛰️ Altitude: ${trek.altitude || 'N/A'}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterTreks() {
+            const query = document.getElementById('trek-search').value.toLowerCase();
+            const filtered = allTreksData.filter(t => 
+                (t.title && t.title.toLowerCase().includes(query)) || 
+                (t.location && t.location.toLowerCase().includes(query))
+            );
+            renderTreks(filtered);
+        }
+
+        function filterGems() {
+            const query = document.getElementById('gem-search').value.toLowerCase();
+            const items = document.querySelectorAll('.gem-item');
+            items.forEach(item => {
+                const text = item.getAttribute('data-name');
+                if(text.includes(query)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        function filterCulture() {
+            const query = document.getElementById('culture-search').value.toLowerCase();
+            const items = document.querySelectorAll('.culture-item');
+            items.forEach(item => {
+                const text = item.getAttribute('data-name');
+                if(text.includes(query)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        fetchTreks();
+
+        // Submit Review with LocalStorage Save
+        function submitReview() {
+            const name = document.getElementById('reviewer-name').value.trim();
+            const spot = document.getElementById('reviewer-spot').value.trim();
+            const rating = document.getElementById('reviewer-rating').value;
+            const comment = document.getElementById('reviewer-comment').value.trim();
+
+            if(!name || !spot || !comment) {
+                alert('Please fill out all fields before submitting your review!');
+                return;
+            }
+
+            const newReview = { name, spot, rating, comment };
+
+            let savedReviews = JSON.parse(localStorage.getItem('himachal_community_reviews')) || [];
+            savedReviews.unshift(newReview);
+            localStorage.setItem('himachal_community_reviews', JSON.stringify(savedReviews));
+
+            loadReviews();
+
+            document.getElementById('reviewer-name').value = '';
+            document.getElementById('reviewer-spot').value = '';
+            document.getElementById('reviewer-comment').value = '';
+            alert('Thank you! Your review has been posted and saved locally.');
+        }
+
+        // Load Reviews on Start
+        function loadReviews() {
+            const reviewsGrid = document.getElementById('reviews-grid');
+            let savedReviews = JSON.parse(localStorage.getItem('himachal_community_reviews')) || [];
+
+            let defaultReviews = `
+                <div class="card">
+                    <div class="card-body">
+                        <span class="badge">⭐⭐⭐⭐⭐ • Spiti Valley</span>
+                        <div class="card-title">Aman Verma</div>
+                        <div class="card-text">"The high altitude passes and Langza fossil village experience was out of this world. Highly recommend checking live weather before heading out!"</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body">
+                        <span class="badge">⭐⭐⭐⭐⭐ • Tirthan Valley</span>
+                        <div class="card-title">Priya Nair</div>
+                        <div class="card-text">"Jibhi and the riverside wooden cabins felt straight out of a fairy tale. The interactive map helped us locate hidden waterfalls easily."</div>
+                    </div>
+                </div>
+            `;
+
+            let dynamicHTML = '';
+            savedReviews.forEach(rev => {
+                dynamicHTML += `
+                    <div class="card">
+                        <div class="card-body">
+                            <span class="badge">${rev.rating} • ${rev.spot}</span>
+                            <div class="card-title">${rev.name}</div>
+                            <div class="card-text">"${rev.comment}"</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            reviewsGrid.innerHTML = dynamicHTML + defaultReviews;
+        }
+
+        loadReviews();
+
+        // Toggle Weather Section with Open/Close option
+        let weatherFetched = false;
+
+        async function toggleWeather() {
+            const banner = document.getElementById('weather-banner');
+            const toggleBtn = document.getElementById('weather-toggle-btn');
+
+            if (banner.style.display === 'grid') {
+                banner.style.display = 'none';
+                toggleBtn.innerText = '🌡️ Check Weather';
+            } else {
+                banner.style.display = 'grid';
+                toggleBtn.innerText = '❌ Close Weather';
+
+                if (!weatherFetched) {
+                    await fetchWeatherForAllDistrictsData();
+                    weatherFetched = true;
+                }
+            }
+        }
+
+        async function fetchWeatherForAllDistrictsData() {
+            const districtsWeatherMap = [
+                { id: 'w-bilaspur', lat: 31.3343, lon: 76.7786 },
+                { id: 'w-chamba', lat: 32.5534, lon: 76.1287 },
+                { id: 'w-hamirpur', lat: 31.6862, lon: 76.5213 },
+                { id: 'w-kangra', lat: 32.0998, lon: 76.2691 },
+                { id: 'w-kinnaur', lat: 31.5472, lon: 78.4737 },
+                { id: 'w-kullu', lat: 31.9104, lon: 77.1095 },
+                { id: 'w-spiti', lat: 32.3582, lon: 77.8973 },
+                { id: 'w-mandi', lat: 31.5973, lon: 76.9261 },
+                { id: 'w-shimla', lat: 31.1048, lon: 77.1734 },
+                { id: 'w-sirmaur', lat: 30.6133, lon: 77.3039 },
+                { id: 'w-solan', lat: 30.9045, lon: 77.0967 },
+                { id: 'w-una', lat: 31.4683, lon: 76.2708 }
+            ];
+
+            for (let d of districtsWeatherMap) {
+                const el = document.getElementById(d.id);
+                el.innerText = 'Loading...';
+                try {
+                    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lon}&current_weather=true`);
+                    const data = await res.json();
+                    if(data && data.current_weather) {
+                        el.innerText = `${Math.round(data.current_weather.temperature)}°C`;
+                    } else {
+                        el.innerText = 'N/A';
+                    }
+                } catch (err) {
+                    el.innerText = 'Error';
+                }
+            }
+        }
+
+        // Custom Itinerary Generator
+        function generatePlan() {
+            const dest = document.getElementById('destination').value;
+            const days = document.getElementById('days').value;
+            const style = document.getElementById('style').value;
+            const resultBox = document.getElementById('itinerary-result');
+            const planText = document.getElementById('plan-text');
+
+            let plan = `For your **${days}-day** expedition to **${dest}** under **${style}** style: <br><br>`;
+            
+            if(days == "2") {
+                plan += `• **Day 1:** Arrival, local village stroll, and peaceful camp check-in.<br>• **Day 2:** Morning trek to viewpoint or waterfall, and return journey.`;
+            } else if(days == "4") {
+                plan += `• **Day 1:** Arrival and valley exploration.<br>• **Day 2:** Base trail hike and forest camping.<br>• **Day 3:** High altitude ridge hike or lake visit.<br>• **Day 4:** Local heritage food tour and return.`;
+            } else {
+                plan += `• **Days 1-2:** Acclimatization and remote valley base camp setup.<br>• **Days 3-5:** Complete alpine trail crossing and wilderness stay.<br>• **Days 6-7:** Descent, local trout camping, and winding down back home.`;
+            }
+
+            planText.innerHTML = plan;
+            resultBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
